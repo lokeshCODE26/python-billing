@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickBill</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0f0e0d;
+      --paper: #f5f2ec;
+      --cream: #ede9df;
+      --rule: #c8c3b8;
+      --accent: #d45a2a;
+      --accent-light: #f0e5de;
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+      --display: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 0 0 4rem;
+    }
+
+    /* ── Header ── */
+    header {
+      border-bottom: 1.5px solid var(--ink);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    header .badge {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 3px 8px;
+      border-radius: 2px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; padding: 1rem; }
+    }
+
+    /* ── Left Panel ── */
+    .panel-left {
+      border-right: 1px solid var(--rule);
+      padding-right: 2rem;
+    }
+
+    @media (max-width: 700px) {
+      .panel-left { border-right: none; padding-right: 0; border-bottom: 1px solid var(--rule); padding-bottom: 2rem; margin-bottom: 2rem; }
+    }
+
+    .panel-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.2rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: #6b6660;
+      text-transform: uppercase;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      background: var(--cream);
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      padding: 0.7rem 0.9rem;
+      color: var(--ink);
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--ink);
+    }
+
+    input::placeholder { color: #aaa; }
+
+    .btn-add {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      padding: 0.85rem 1.5rem;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 0.4rem;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-add:hover { background: #333; }
+    .btn-add:active { transform: scale(0.98); }
+
+    .btn-clear {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: transparent;
+      color: #999;
+      border: 1px solid var(--rule);
+      padding: 0.6rem 1rem;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .btn-clear:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Right Panel ── */
+    .panel-right { padding-left: 2rem; }
+
+    @media (max-width: 700px) {
+      .panel-right { padding-left: 0; }
+    }
+
+    /* ── Invoice ── */
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1.2rem;
+    }
+
+    .invoice-no {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: #999;
+      letter-spacing: 0.06em;
+    }
+
+    .invoice-date {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: #999;
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1rem;
+    }
+
+    .items-table th {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #999;
+      border-bottom: 1px solid var(--rule);
+      padding: 0.4rem 0;
+      text-align: left;
+    }
+
+    .items-table th:last-child { text-align: right; }
+
+    .items-table td {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px dashed var(--rule);
+      vertical-align: middle;
+    }
+
+    .items-table td:last-child { text-align: right; }
+
+    .item-row td { color: var(--ink); }
+
+    .item-row td .remove-btn {
+      background: none;
+      border: none;
+      color: var(--rule);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0 6px 0 0;
+      transition: color 0.15s;
+      font-family: var(--mono);
+    }
+
+    .item-row td .remove-btn:hover { color: var(--accent); }
+
+    .empty-state {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #ccc;
+      text-align: center;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    /* ── Totals ── */
+    .totals-block {
+      margin-top: 1rem;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #6b6660;
+      padding: 0.3rem 0;
+    }
+
+    .totals-row.grand {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--ink);
+      border-top: 1.5px solid var(--ink);
+      margin-top: 0.5rem;
+      padding-top: 0.7rem;
+    }
+
+    .accent-text { color: var(--accent); }
+
+    /* ── Status bar ── */
+    #status-bar {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      min-height: 1.2rem;
+      margin-bottom: 0.8rem;
+      transition: opacity 0.3s;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--rule);
+      margin: 2rem 2rem 0;
+      padding-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: #bbb;
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    /* PyScript loading override */
+    py-config, py-script { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>QuickBill</h1>
+  <span class="badge">Python Powered</span>
+</header>
+
+<div class="layout">
+
+  <!-- Left: Add Item Form -->
+  <div class="panel-left">
+    <p class="panel-label">Add line item</p>
+
+    <div class="form-group">
+      <label for="item-name">Description</label>
+      <input type="text" id="item-name" placeholder="e.g. Web Design">
+    </div>
+
+    <div class="form-group">
+      <label for="item-qty">Quantity</label>
+      <input type="number" id="item-qty" placeholder="1" min="1" value="1">
+    </div>
+
+    <div class="form-group">
+      <label for="item-price">Unit Price (₹)</label>
+      <input type="number" id="item-price" placeholder="0.00" min="0" step="0.01">
+    </div>
+
+    <button py-click="add_item" class="btn-add">+ Add Item</button>
+    <button py-click="clear_all" class="btn-clear">Clear Invoice</button>
+  </div>
+
+  <!-- Right: Invoice Preview -->
+  <div class="panel-right">
+    <p class="panel-label">Invoice preview</p>
+
+    <div class="invoice-header">
+      <span class="invoice-no" id="invoice-no">INV-0001</span>
+      <span class="invoice-date" id="invoice-date">—</span>
+    </div>
+
+    <div id="status-bar"></div>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th style="text-align:center">Qty</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        <tr>
+          <td colspan="3" class="empty-state">No items yet</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals-block" id="totals-block" style="display:none">
+      <div class="totals-row">
+        <span>Subtotal</span>
+        <span id="t-subtotal">₹0.00</span>
+      </div>
+      <div class="totals-row">
+        <span>GST (18%)</span>
+        <span id="t-tax">₹0.00</span>
+      </div>
+      <div class="totals-row grand">
+        <span>Total</span>
+        <span id="t-grand" class="accent-text">₹0.00</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>QUICKBILL · PYTHON + PYSCRIPT · RUNS ENTIRELY IN YOUR BROWSER</footer>
+
+<script type="py">
+from pyscript import document
+from datetime import date
+import random
+
+items = []
+invoice_counter = [random.randint(1, 99)]
+
+def render():
+    tbody = document.querySelector("#items-body")
+    tbody.innerHTML = ""
+
+    if not items:
+        tr = document.createElement("tr")
+        td = document.createElement("td")
+        td.setAttribute("colspan", "3")
+        td.className = "empty-state"
+        td.textContent = "No items yet"
+        tr.appendChild(td)
+        tbody.appendChild(tr)
+        document.querySelector("#totals-block").style.display = "none"
+        return
+
+    for i, item in enumerate(items):
+        tr = document.createElement("tr")
+        tr.className = "item-row"
+
+        amount = item["qty"] * item["price"]
+
+        td_name = document.createElement("td")
+        btn = document.createElement("button")
+        btn.className = "remove-btn"
+        btn.textContent = "✕"
+        idx = i
+        btn.onclick = lambda e, idx=idx: remove_item(idx)
+        td_name.appendChild(btn)
+        td_name.appendChild(document.createTextNode(item["name"]))
+
+        td_qty = document.createElement("td")
+        td_qty.style.textAlign = "center"
+        td_qty.textContent = str(item["qty"])
+
+        td_amt = document.createElement("td")
+        td_amt.textContent = f"₹{amount:,.2f}"
+
+        tr.appendChild(td_name)
+        tr.appendChild(td_qty)
+        tr.appendChild(td_amt)
+        tbody.appendChild(tr)
+
+    subtotal = sum(i["qty"] * i["price"] for i in items)
+    tax = subtotal * 0.18
+    grand = subtotal + tax
+
+    document.querySelector("#t-subtotal").textContent = f"₹{subtotal:,.2f}"
+    document.querySelector("#t-tax").textContent = f"₹{tax:,.2f}"
+    document.querySelector("#t-grand").textContent = f"₹{grand:,.2f}"
+    document.querySelector("#totals-block").style.display = "block"
+
+def flash_status(msg):
+    bar = document.querySelector("#status-bar")
+    bar.textContent = msg
+    bar.style.opacity = "1"
+
+def add_item(event):
+    name_el = document.querySelector("#item-name")
+    qty_el  = document.querySelector("#item-qty")
+    price_el = document.querySelector("#item-price")
+
+    name  = name_el.value.strip()
+    qty_s = qty_el.value.strip()
+    price_s = price_el.value.strip()
+
+    if not name:
+        flash_status("⚠ Please enter a description.")
+        return
+    if not price_s:
+        flash_status("⚠ Please enter a price.")
+        return
+
+    try:
+        qty = int(qty_s) if qty_s else 1
+        price = float(price_s)
+        if qty <= 0 or price < 0:
+            raise ValueError
+    except ValueError:
+        flash_status("⚠ Enter valid quantity and price.")
+        return
+
+    items.append({"name": name, "qty": qty, "price": price})
+    flash_status(f"✓ Added: {name}")
+
+    name_el.value = ""
+    qty_el.value = "1"
+    price_el.value = ""
+
+    document.querySelector("#invoice-date").textContent = str(date.today())
+    invoice_counter[0] += 1
+    document.querySelector("#invoice-no").textContent = f"INV-{invoice_counter[0]:04d}"
+
+    render()
+
+def remove_item(idx):
+    if 0 <= idx < len(items):
+        removed = items.pop(idx)
+        flash_status(f"Removed: {removed['name']}")
+    render()
+
+def clear_all(event):
+    items.clear()
+    flash_status("Invoice cleared.")
+    document.querySelector("#totals-block").style.display = "none"
+    render()
+
+document.querySelector("#invoice-date").textContent = str(date.today())
+</script>
+
+</body>
+</html>
